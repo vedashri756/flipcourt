@@ -3,9 +3,6 @@ services:
     name: flipcourt
     runtime: node
     plan: free
-    buildCommand: npm ci && npm run build
+    buildCommand: npm install --include=dev && npm run build
     startCommand: node server/index.js
     healthCheckPath: /api/health
-    envVars:
-      - key: NODE_ENV
-        value: production
