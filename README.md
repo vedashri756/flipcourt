@@ -1,6 +1,8 @@
 # FlipCourt
 
 > **Argue hard. Mean it. Flip at halftime.**
+>
+> **[Play Live on Render](https://flipcourt.onrender.com/)**
 
 **FlipCourt** is a real-time multiplayer debate party game built with React, TypeScript, Node.js, Socket.IO, and WebRTC. Players pick a side on an everyday dilemma over **live voice or rapid text**—then at halftime, a siren hits and everyone is **forced to swap sides** and argue the exact opposite view convincingly.
 
