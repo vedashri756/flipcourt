@@ -315,6 +315,8 @@ export function CourtroomView({
     );
   };
 
+  const isArenaPhase = room.phase === 'half1' || room.phase === 'half2';
+
   return (
     <div className="app-shell">
       {Object.entries(voice.remoteStreams).map(([peerId, stream]) => (
@@ -410,7 +412,7 @@ export function CourtroomView({
         )}
       </header>
 
-      <main className="container" style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 16 }}>
+      <main className={isArenaPhase ? 'app-stage arena-locked' : 'app-stage'}>
         {voice.voiceError && <div className="error-banner">{voice.voiceError}</div>}
 
         {isSpectatingThisRound && (
@@ -420,7 +422,7 @@ export function CourtroomView({
         )}
 
         {prompt && room.phase !== 'podium' && (
-          <div className="card" style={{ padding: '16px 20px' }}>
+          <div className="card" style={{ padding: '12px 14px', flexShrink: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span className="tag tag-gold" style={{ textTransform: 'uppercase' }}>
@@ -448,7 +450,7 @@ export function CourtroomView({
               )}
             </div>
 
-            <h2 style={{ margin: '10px 0 4px', fontSize: 'clamp(1.2rem, 2.5vw, 1.6rem)' }}>
+            <h2 style={{ margin: '8px 0 2px', fontSize: 'clamp(1.05rem, 2.5vw, 1.45rem)' }}>
               “{prompt.topic}”
             </h2>
 
@@ -549,12 +551,12 @@ export function CourtroomView({
 
         {(room.phase === 'half1' || room.phase === 'half2') && prompt && (
           <>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            <div style={{ display: 'flex', flexWrap: 'nowrap', overflowX: 'auto', flexShrink: 0, gap: 6, scrollbarWidth: 'none' }}>
               {room.players.map((p) => (
                 <div
                   key={p.id}
                   className={`player-chip ${p.speaking ? 'speaking' : ''}`}
-                  style={{ padding: '6px 10px', fontSize: '0.83rem' }}
+                  style={{ padding: '5px 9px', fontSize: '0.8rem', flexShrink: 0 }}
                 >
                   <PlayerAvatar avatar={p.avatar} color={p.color} size={24} />
                   <span style={{ fontWeight: 600 }}>{p.name}</span>
@@ -575,13 +577,14 @@ export function CourtroomView({
               ))}
             </div>
 
-            <div style={{ display: 'flex', gap: 8 }} className="mobile-only-tabs">
+            <div className="seg-bar mobile-only-tabs">
               {(['all', 'A', 'B'] as const).map((tab) => (
                 <button
                   key={tab}
                   type="button"
-                  className={`btn-ghost ${mobileSideFilter === tab ? 'active' : ''}`}
+                  className={`seg-btn ${mobileSideFilter === tab ? 'active' : ''}`}
                   onClick={() => setMobileSideFilter(tab)}
+                  style={{ padding: '6px 8px', fontSize: '0.76rem' }}
                 >
                   {tab === 'all' ? 'All' : tab === 'A' ? prompt.sideA : prompt.sideB}
                 </button>

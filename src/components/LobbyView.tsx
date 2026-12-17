@@ -1,5 +1,20 @@
 import { useState } from 'react';
-import { Bot, Check, CheckCircle2, Copy, Crown, Globe, Lock, LogOut, Play, Plus, Trash2, UserX } from 'lucide-react';
+import {
+  Bot,
+  Check,
+  CheckCircle2,
+  Copy,
+  Crown,
+  Globe,
+  Lock,
+  LogOut,
+  Play,
+  Plus,
+  SlidersHorizontal,
+  Trash2,
+  Users,
+  UserX,
+} from 'lucide-react';
 import type { RoomSettings, RoomState } from '../types';
 import { PlayerAvatar } from './PlayerAvatar';
 
@@ -19,6 +34,8 @@ interface LobbyViewProps {
   onStartGame: () => void;
 }
 
+type LobbyTab = 'players' | 'rules' | 'custom';
+
 export function LobbyView({
   room,
   myId,
@@ -34,8 +51,8 @@ export function LobbyView({
   onAddCustomPrompt,
   onStartGame,
 }: LobbyViewProps) {
+  const [tab, setTab] = useState<LobbyTab>('players');
   const [copied, setCopied] = useState(false);
-  const [showRemoteTip, setShowRemoteTip] = useState(false);
   const [topic, setTopic] = useState('');
   const [sideA, setSideA] = useState('');
   const [sideB, setSideB] = useState('');
@@ -47,7 +64,7 @@ export function LobbyView({
   const readyCount = room.players.filter((p) => p.ready).length;
 
   const shareUrl = `${window.location.origin}/?room=${room.code}`;
-  const isLocalHost = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+  void lanIps;
 
   const copyLink = async (text: string) => {
     try {
@@ -60,14 +77,17 @@ export function LobbyView({
   };
 
   return (
-    <div className="container" style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
-      <div className="room-code-box">
-        <div>
-          <div style={{ fontSize: '0.74rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
-            Room Code
-          </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-            <div className="room-code-text mono">{room.code}</div>
+    <>
+      <main className="app-stage" style={{ overflow: 'hidden' }}>
+        {/* Compact Room Code Header */}
+        <div className="room-code-box">
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <div>
+              <div style={{ fontSize: '0.68rem', color: 'var(--muted)', textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                Room Code
+              </div>
+              <div className="room-code-text mono">{room.code}</div>
+            </div>
             {isHost ? (
               <button
                 type="button"
@@ -80,124 +100,128 @@ export function LobbyView({
               </button>
             ) : (
               <span className="tag tag-b">
-                {room.isPublic ? 'Public Room' : 'Private Room'}
+                {room.isPublic ? 'Public' : 'Private'}
               </span>
             )}
           </div>
-        </div>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
-          <button type="button" className="btn btn-secondary" onClick={() => copyLink(shareUrl)}>
-            {copied ? <Check size={16} color="#10b981" /> : <Copy size={16} />}
-            {copied ? 'Copied Link' : 'Copy Invite Link'}
-          </button>
-          {isLocalHost && (
-            <button
-              type="button"
-              className="btn btn-secondary"
-              onClick={() => setShowRemoteTip((v) => !v)}
-            >
-              <Globe size={16} /> Remote / Phone
+          <div style={{ display: 'flex', gap: 8 }}>
+            <button type="button" className="btn-ghost" onClick={() => copyLink(shareUrl)}>
+              {copied ? <Check size={15} color="#10b981" /> : <Copy size={15} />}
+              <span>{copied ? 'Copied' : 'Invite'}</span>
             </button>
-          )}
-          <button type="button" className="btn btn-secondary" onClick={onLeaveRoom}>
-            <LogOut size={16} /> Leave
+            <button type="button" className="btn-ghost" onClick={onLeaveRoom} title="Leave room">
+              <LogOut size={15} />
+            </button>
+          </div>
+        </div>
+
+        {error && <div className="error-banner">{error}</div>}
+
+        {/* Single-Page Segmented Switcher */}
+        <div className="seg-bar">
+          <button
+            type="button"
+            className={`seg-btn ${tab === 'players' ? 'active' : ''}`}
+            onClick={() => setTab('players')}
+          >
+            <Users size={14} /> Players ({room.players.length})
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${tab === 'rules' ? 'active' : ''}`}
+            onClick={() => setTab('rules')}
+          >
+            <SlidersHorizontal size={14} /> Rules
+          </button>
+          <button
+            type="button"
+            className={`seg-btn ${tab === 'custom' ? 'active' : ''}`}
+            onClick={() => setTab('custom')}
+          >
+            <Plus size={14} /> Custom {room.customPromptsCount > 0 ? `(${room.customPromptsCount})` : ''}
           </button>
         </div>
-      </div>
 
-      {showRemoteTip && (
-        <div className="info-note">
-          <strong>Playing on a phone without shared Wi-Fi?</strong> Your local server on{' '}
-          <span className="mono">localhost:{window.location.port || '3001'}</span>
-          {lanIps[0] ? ` (LAN ${lanIps[0]})` : ''} isn&apos;t reachable over cellular data without a public tunnel.
-          Run <span className="mono">ssh -R 80:localhost:{window.location.port || '3001'} nokey@localhost.run</span>{' '}
-          in PowerShell to get an instant public HTTPS URL for phones (also unlocks mobile mic), or open a second browser tab locally with <span className="mono">{shareUrl}</span>.
-        </div>
-      )}
+        {/* Tab 1: Players */}
+        {tab === 'players' && (
+          <div className="card scroll-region">
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexShrink: 0 }}>
+              <span style={{ fontSize: '0.86rem', color: 'var(--muted)' }}>
+                <strong style={{ color: '#6ee7b7' }}>{readyCount}/{room.players.length}</strong> ready
+              </span>
+              {isHost && (
+                <button
+                  type="button"
+                  className="btn-ghost"
+                  disabled={botCount >= 3 || room.players.length >= 12}
+                  onClick={onAddBot}
+                >
+                  <Bot size={14} /> + Add AI Bot
+                </button>
+              )}
+            </div>
 
-      {error && <div className="error-banner">{error}</div>}
-
-      <div className="two-col">
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
-            <h2 style={{ margin: 0, fontSize: '1.08rem' }}>
-              Players ({room.players.length}/12) · <span style={{ color: '#6ee7b7', fontSize: '0.88rem' }}>{readyCount} Ready</span>
-            </h2>
-            {isHost && (
-              <button
-                type="button"
-                className="btn-ghost"
-                disabled={botCount >= 3 || room.players.length >= 12}
-                onClick={onAddBot}
-              >
-                <Bot size={15} /> + Add AI Bot
-              </button>
-            )}
-          </div>
-
-          <div className="player-grid">
-            {room.players.map((p) => (
-              <div key={p.id} className="player-chip" style={{ justifyContent: 'space-between' }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
-                  <PlayerAvatar avatar={p.avatar} color={p.color} size={34} />
-                  <div style={{ minWidth: 0 }}>
-                    <div
-                      style={{
-                        fontWeight: 600,
-                        fontSize: '0.92rem',
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis',
-                      }}
-                    >
-                      {p.name} {p.id === myId ? '(You)' : ''}
-                    </div>
-                    <div style={{ fontSize: '0.74rem', color: 'var(--muted)', display: 'flex', gap: 6, marginTop: 2, alignItems: 'center' }}>
-                      {p.isHost && (
-                        <span style={{ color: '#f4c66a', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
-                          <Crown size={11} /> Host
-                        </span>
-                      )}
-                      {p.isBot && <span style={{ color: '#7cc0ff' }}>AI Bot</span>}
-                      {!p.isHost && !p.isBot && (
-                        <span style={{ color: p.ready ? '#6ee7b7' : 'var(--muted)' }}>
-                          {p.ready ? 'Ready' : 'Not Ready'}
-                        </span>
-                      )}
-                      {!p.connected && !p.isBot && <span style={{ color: '#f58b98' }}>Reconnecting...</span>}
+            <div className="player-grid">
+              {room.players.map((p) => (
+                <div key={p.id} className="player-chip" style={{ justifyContent: 'space-between' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, minWidth: 0 }}>
+                    <PlayerAvatar avatar={p.avatar} color={p.color} size={32} />
+                    <div style={{ minWidth: 0 }}>
+                      <div
+                        style={{
+                          fontWeight: 600,
+                          fontSize: '0.9rem',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}
+                      >
+                        {p.name} {p.id === myId ? '(You)' : ''}
+                      </div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--muted)', display: 'flex', gap: 6, marginTop: 1 }}>
+                        {p.isHost && (
+                          <span style={{ color: '#f4c66a', display: 'inline-flex', alignItems: 'center', gap: 3 }}>
+                            <Crown size={11} /> Host
+                          </span>
+                        )}
+                        {p.isBot && <span style={{ color: '#7cc0ff' }}>AI Bot</span>}
+                        {!p.isHost && !p.isBot && (
+                          <span style={{ color: p.ready ? '#6ee7b7' : 'var(--muted)' }}>
+                            {p.ready ? 'Ready' : 'Waiting'}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
+
+                  {isHost && p.id !== myId && (
+                    <button
+                      type="button"
+                      aria-label={p.isBot ? `Remove ${p.name}` : `Kick ${p.name}`}
+                      onClick={() => (p.isBot ? onRemoveBot(p.id) : onKickPlayer(p.id))}
+                      style={{ color: 'var(--muted)', padding: 4 }}
+                    >
+                      {p.isBot ? <Trash2 size={15} /> : <UserX size={15} />}
+                    </button>
+                  )}
                 </div>
+              ))}
+            </div>
 
-                {isHost && p.id !== myId && (
-                  <button
-                    type="button"
-                    aria-label={p.isBot ? `Remove ${p.name}` : `Kick ${p.name}`}
-                    title={p.isBot ? 'Remove bot' : 'Kick player'}
-                    onClick={() => (p.isBot ? onRemoveBot(p.id) : onKickPlayer(p.id))}
-                    style={{ color: 'var(--muted)', padding: 4 }}
-                  >
-                    {p.isBot ? <Trash2 size={15} /> : <UserX size={15} />}
-                  </button>
-                )}
-              </div>
-            ))}
+            {room.players.length < 2 && (
+              <p style={{ margin: '4px 0 0', fontSize: '0.82rem', color: '#f4c66a' }}>
+                Add at least 1 friend or tap <strong>+ Add AI Bot</strong> to start solo!
+              </p>
+            )}
           </div>
+        )}
 
-          {room.players.length < 2 && (
-            <p style={{ margin: 0, fontSize: '0.84rem', color: '#f4c66a' }}>
-              Need at least 2 players—invite a friend, join from a second tab, or click <strong>+ Add AI Bot</strong>.
-            </p>
-          )}
-        </div>
-
-        <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-          <h2 style={{ margin: 0, fontSize: '1.08rem' }}>Match Settings</h2>
-
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {/* Tab 2: Match Rules */}
+        {tab === 'rules' && (
+          <div className="card scroll-region">
             <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>
                 Rounds
               </label>
               <select
@@ -213,7 +237,7 @@ export function LobbyView({
             </div>
 
             <div>
-              <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 6 }}>
+              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>
                 Time Per Half
               </label>
               <select
@@ -227,27 +251,37 @@ export function LobbyView({
                 <option value={60}>60s (Extended)</option>
               </select>
             </div>
-          </div>
 
-          <div>
-            <label style={{ display: 'block', fontSize: '0.78rem', color: 'var(--muted)', marginBottom: 6 }}>
-              Prompt Pack
-            </label>
-            <select
-              disabled={!isHost}
-              value={room.settings.category}
-              onChange={(e) => onUpdateSettings({ category: e.target.value })}
-              style={{ width: '100%' }}
-            >
-              {categories.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.label}
-                </option>
-              ))}
-            </select>
-          </div>
+            <div>
+              <label style={{ display: 'block', fontSize: '0.8rem', color: 'var(--muted)', marginBottom: 6 }}>
+                Prompt Pack
+              </label>
+              <select
+                disabled={!isHost}
+                value={room.settings.category}
+                onChange={(e) => onUpdateSettings({ category: e.target.value })}
+                style={{ width: '100%' }}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
 
+            {!isHost && (
+              <p style={{ margin: 0, fontSize: '0.8rem', color: 'var(--muted)' }}>
+                Only the room host can adjust match rules.
+              </p>
+            )}
+          </div>
+        )}
+
+        {/* Tab 3: Custom Prompt */}
+        {tab === 'custom' && (
           <form
+            className="card scroll-region"
             onSubmit={(e) => {
               e.preventDefault();
               if (topic.trim().length < 5) return;
@@ -258,17 +292,9 @@ export function LobbyView({
               setPromptAddedToast(true);
               setTimeout(() => setPromptAddedToast(false), 1800);
             }}
-            style={{
-              marginTop: 4,
-              paddingTop: 14,
-              borderTop: '1px solid var(--border)',
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 8,
-            }}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '0.84rem', fontWeight: 600 }}>Add Custom Prompt</span>
+              <span style={{ fontWeight: 700, fontSize: '0.94rem' }}>Queue Custom Dilemma</span>
               {room.customPromptsCount > 0 && (
                 <span className="tag tag-gold">{room.customPromptsCount} queued</span>
               )}
@@ -279,48 +305,51 @@ export function LobbyView({
               placeholder="e.g. Scheduling a 9 AM Monday meeting with no agenda"
               maxLength={120}
             />
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <input
-                value={sideA}
-                onChange={(e) => setSideA(e.target.value)}
-                placeholder="Side A (optional)"
-                maxLength={40}
-              />
-              <input
-                value={sideB}
-                onChange={(e) => setSideB(e.target.value)}
-                placeholder="Side B (optional)"
-                maxLength={40}
-              />
-            </div>
+            <input
+              value={sideA}
+              onChange={(e) => setSideA(e.target.value)}
+              placeholder="Side A label (optional)"
+              maxLength={40}
+            />
+            <input
+              value={sideB}
+              onChange={(e) => setSideB(e.target.value)}
+              placeholder="Side B label (optional)"
+              maxLength={40}
+            />
             <button type="submit" className="btn btn-secondary" disabled={topic.trim().length < 5}>
-              <Plus size={16} /> {promptAddedToast ? 'Added to Queue' : 'Queue Custom Prompt'}
+              <Plus size={16} /> {promptAddedToast ? 'Added to Queue!' : 'Add to Match Queue'}
             </button>
           </form>
+        )}
+      </main>
+
+      {/* Pinned Bottom Action Button */}
+      <div className="bottom-action-dock">
+        <div className="bottom-action-inner">
+          {isHost ? (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={room.players.length < 2}
+              onClick={onStartGame}
+              style={{ width: '100%', padding: '14px 20px', fontSize: '1rem' }}
+            >
+              <Play size={18} /> Start Match ({room.players.length} Players)
+            </button>
+          ) : (
+            <button
+              type="button"
+              className={`btn ${me?.ready ? 'btn-secondary' : 'btn-primary'}`}
+              onClick={onToggleReady}
+              style={{ width: '100%', padding: '14px 20px', fontSize: '1rem' }}
+            >
+              <CheckCircle2 size={18} />
+              {me?.ready ? 'Ready! (Tap to Unready)' : 'Ready Up'}
+            </button>
+          )}
         </div>
       </div>
-
-      {isHost ? (
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={room.players.length < 2}
-          onClick={onStartGame}
-          style={{ padding: '15px 24px', fontSize: '1.02rem' }}
-        >
-          <Play size={18} /> Start Match ({room.players.length} Players)
-        </button>
-      ) : (
-        <button
-          type="button"
-          className={`btn ${me?.ready ? 'btn-secondary' : 'btn-primary'}`}
-          onClick={onToggleReady}
-          style={{ padding: '15px 24px', fontSize: '1rem' }}
-        >
-          <CheckCircle2 size={18} />
-          {me?.ready ? 'Ready! (Click to Unready)' : 'Ready Up'}
-        </button>
-      )}
-    </div>
+    </>
   );
 }

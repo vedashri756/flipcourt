@@ -251,6 +251,7 @@ export default function App() {
           initialCode={initialCode}
           initialName={savedProfile.name}
           initialAvatar={savedProfile.avatar}
+          stats={careerStats}
           publicRooms={publicRooms}
           error={error}
           connecting={connecting}
